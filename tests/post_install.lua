@@ -65,5 +65,31 @@ pcall(install)
 assert(read("installs/sentinel") == "original", "wrote outside the install directory")
 sh("test ! -x installs/sentinel")
 
+-- Each of these plants one link that leads to `outside` in an otherwise normal tree. `root` is
+-- three directories below the one holding `outside`, and `bin/` is a fourth. A link the hook
+-- moves into `bin/` is written to lead outside from there.
+local hostile = {
+    ["`bin` is a link"] = "ln -s ../../../outside " .. root .. "/bin",
+    ["a script in `bin` is a link"] = "mkdir "
+        .. root
+        .. "/bin && ln -s ../../../../outside/sentinel "
+        .. root
+        .. "/bin/bpkg",
+    ["`bpkg.sh` is a link"] = "ln -sf ../../../../outside/sentinel " .. root .. "/bpkg.sh",
+    ["a link inside `lib`"] = "ln -s ../../../../../../outside/sentinel " .. root .. "/lib/install/linked.sh",
+}
+for name, plant in pairs(hostile) do
+    sh("rm -rf installs outside && mkdir -p " .. root .. "/lib/install outside")
+    write(root .. "/bpkg.sh", "#!/bin/sh\n")
+    write(root .. "/bpkg", "#!/bin/sh\n")
+    write("outside/sentinel", "original")
+    sh("chmod 600 outside/sentinel")
+    sh(plant)
+    pcall(install)
+    assert(read("outside/sentinel") == "original", name .. ": wrote outside the install directory")
+    sh("test ! -x outside/sentinel")
+    sh('test "$(ls outside)" = sentinel')
+end
+
 os.execute("rm -rf '" .. tmp .. "'")
 print("ok")
