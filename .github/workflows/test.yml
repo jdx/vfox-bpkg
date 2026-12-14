@@ -18,6 +18,9 @@ jobs:
       - name: Install mise
         uses: jdx/mise-action@8418fedb1110381a0d3ba51a7a415d7c1b884550 # v5
 
+      - name: Test PostInstall
+        run: mise x lua@5.4 -- lua tests/post_install.lua
+
       - name: Install bpkg using vfox plugin from GitHub
         run: |
           mise install "vfox:mise-plugins/vfox-bpkg@1.1.3"
