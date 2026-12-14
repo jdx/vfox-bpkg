@@ -91,5 +91,13 @@ for name, plant in pairs(hostile) do
     sh('test "$(ls outside)" = sentinel')
 end
 
+-- The directory the files are taken from is a link: nothing is moved out of where it leads
+sh("rm -rf installs outside && mkdir -p " .. root .. " outside/lib")
+write("outside/bpkg.sh", "original")
+sh("ln -s ../../../outside " .. root .. "/bpkg-1.1.3")
+assert(not pcall(install), "a linked source directory was accepted")
+assert(read("outside/bpkg.sh") == "original")
+sh("test -d outside/lib")
+
 os.execute("rm -rf '" .. tmp .. "'")
 print("ok")

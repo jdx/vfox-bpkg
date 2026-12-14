@@ -18,6 +18,13 @@ function PLUGIN:PostInstall(ctx)
         srcDir = path
     end
 
+    -- The files have to be where they appear to be. A link among these could lead elsewhere
+    -- once `bin/` below is replaced or something is moved into it, and `mv` would follow it
+    -- and take files from there.
+    for _, part in ipairs({ srcDir, srcDir .. "/lib", srcDir .. "/bpkg.sh" }) do
+        cmd.exec("test ! -L '" .. part .. "'")
+    end
+
     -- Create bin directory. Everything moves into an empty one by rename: copying onto a
     -- name the archive already had, or through a `bin` link it shipped, would write wherever
     -- that link leads.
@@ -63,7 +70,6 @@ function PLUGIN:PostInstall(ctx)
     end
 
     -- Make all scripts executable. `chmod` follows links, so only regular files get it.
-    cmd.exec("test ! -L '" .. path .. "/bin/bpkg.sh'")
     cmd.exec("chmod +x '" .. path .. "/bin/bpkg.sh'")
     cmd.exec("find '" .. path .. "/bin/lib' -type f -name '*.sh' -exec chmod +x {} \\;")
 
